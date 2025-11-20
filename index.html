@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交通信号控制智能体测试平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .simulation-section {
+            grid-column: 1 / -1;
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .control-panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .status-panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        
+        .traffic-light {
+            width: 80px;
+            height: 200px;
+            background: #2c3e50;
+            border-radius: 15px;
+            margin: 20px auto;
+            position: relative;
+            padding: 10px;
+        }
+        
+        .light {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin: 10px auto;
+            opacity: 0.3;
+            transition: all 0.3s ease;
+        }
+        
+        .red { background: #e74c3c; }
+        .yellow { background: #f39c12; }
+        .green { background: #27ae60; }
+        
+        .active { opacity: 1; box-shadow: 0 0 20px currentColor; }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .phase-indicator {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+        }
+        
+        .phase {
+            padding: 10px 15px;
+            background: #ecf0f1;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .phase.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .log {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚦 交通信号控制智能体测试平台</h1>
+            <p>基于深度强化学习的智能交通信号控制系统</p>
+        </div>
+        
+        <div class="content">
+            <div class="simulation-section">
+                <h2>SUMO 仿真环境</h2>
+                <div class="phase-indicator">
+                    <div class="phase active" id="phase0">南北直行</div>
+                    <div class="phase" id="phase1">南北左转</div>
+                    <div class="phase" id="phase2">东西直行</div>
+                    <div class="phase" id="phase3">东西左转</div>
+                </div>
+                
+                <div style="text-align: center; margin: 20px 0;">
+                    <div class="traffic-light">
+                        <div class="light red active"></div>
+                        <div class="light yellow"></div>
+                        <div class="light green"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-panel">
+                <h3>🚀 控制面板</h3>
+                <div style="margin: 20px 0;">
+                    <button class="btn btn-success" onclick="startSimulation()">启动仿真</button>
+                    <button class="btn btn-danger" onclick="stopSimulation()">停止仿真</button>
+                    <button class="btn" onclick="resetSimulation()">重置</button>
+                </div>
+                
+                <h4>仿真参数设置</h4>
+                <div style="margin: 15px 0;">
+                    <label>仿真时长: </label>
+                    <input type="number" id="simTime" value="3600" min="60" max="7200" style="padding: 8px; border: 1px solid #ddd; border-radius: 5px; width: 100px;">
+                    <span> 秒</span>
+                </div>
+                
+                <div style="margin: 15px 0;">
+                    <label>交通流量场景: </label>
+                    <select id="trafficScenario" style="padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                        <option value="1">场景1 - 2355辆车</option>
+                        <option value="2">场景2 - 1000辆车</option>
+                        <option value="3">场景3 - 1800辆车</option>
+                        <option value="4">场景4 - 2500辆车</option>
+                    </select>
+                </div>
+                
+                <button class="btn" onclick="runDQNAgent()">启动DQN智能体</button>
+            </div>
+            
+            <div class="status-panel">
+                <h3>📊 实时状态</h3>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="avgWaitTime">0.0</div>
+                        <div class="stat-label">平均等待时间(s)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avgSpeed">0.0</div>
+                        <div class="stat-label">平均速度(m/s)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="queueLength">0</div>
+                        <div class="stat-label">排队长度</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="throughput">0</div>
+                        <div class="stat-label">通行车辆数</div>
+                    </div>
+                </div>
+                
+                <h4 style="margin-top: 20px;">系统日志</h4>
+                <div class="log" id="log">
+                    <div>> 系统就绪，等待启动仿真...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let simulationRunning = false;
+        let simulationInterval;
+        let currentPhase = 0;
+        let logCount = 0;
+        
+        function log(message) {
+            const logElement = document.getElementById('log');
+            logCount++;
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `<div>> [${timestamp}] ${message}</div>`;
+            logElement.scrollTop = logElement.scrollHeight;
+            
+            // 限制日志数量
+            if (logCount > 50) {
+                const lines = logElement.innerHTML.split('</div>');
+                lines.splice(1, 1); // 移除最旧的一条
+                logElement.innerHTML = lines.join('</div>');
+            }
+        }
+        
+        function updatePhase(phase) {
+            // 更新相位指示器
+            document.querySelectorAll('.phase').forEach((el, index) => {
+                el.classList.toggle('active', index === phase);
+            });
+            
+            // 更新交通灯状态
+            const lights = document.querySelectorAll('.light');
+            lights.forEach(light => light.classList.remove('active'));
+            
+            if (phase === 0 || phase === 2) {
+                lights[2].classList.add('active'); // 绿灯
+            } else {
+                lights[0].classList.add('active'); // 红灯
+            }
+            
+            currentPhase = phase;
+            log(`相位切换至: ${getPhaseName(phase)}`);
+        }
+        
+        function getPhaseName(phase) {
+            const phases = ['南北直行', '南北左转', '东西直行', '东西左转'];
+            return phases[phase] || '未知相位';
+        }
+        
+        function startSimulation() {
+            if (simulationRunning) return;
+            
+            simulationRunning = true;
+            const simTime = parseInt(document.getElementById('simTime').value);
+            const scenario = document.getElementById('trafficScenario').value;
+            
+            log(`启动SUMO仿真 - 场景${scenario}, 时长: ${simTime}秒`);
+            log('初始化交通流数据...');
+            log('连接TraCI接口...');
+            
+            // 模拟数据更新
+            simulationInterval = setInterval(() => {
+                if (!simulationRunning) return;
+                
+                // 随机更新状态数据
+                document.getElementById('avgWaitTime').textContent = 
+                    (Math.random() * 15 + 5).toFixed(2);
+                document.getElementById('avgSpeed').textContent = 
+                    (Math.random() * 5 + 0.5).toFixed(2);
+                document.getElementById('queueLength').textContent = 
+                    Math.floor(Math.random() * 20 + 5);
+                document.getElementById('throughput').textContent = 
+                    Math.floor(Math.random() * 100 + 50);
+                
+                // 随机切换相位（模拟）
+                if (Math.random() < 0.02) {
+                    const newPhase = Math.floor(Math.random() * 4);
+                    updatePhase(newPhase);
+                }
+            }, 1000);
+            
+            log('SUMO仿真运行中...');
+        }
+        
+        function stopSimulation() {
+            if (!simulationRunning) return;
+            
+            simulationRunning = false;
+            clearInterval(simulationInterval);
+            log('仿真已停止');
+        }
+        
+        function resetSimulation() {
+            stopSimulation();
+            document.getElementById('avgWaitTime').textContent = '0.0';
+            document.getElementById('avgSpeed').textContent = '0.0';
+            document.getElementById('queueLength').textContent = '0';
+            document.getElementById('throughput').textContent = '0';
+            updatePhase(0);
+            log('系统已重置');
+        }
+        
+        function runDQNAgent() {
+            if (!simulationRunning) {
+                log('错误: 请先启动仿真');
+                return;
+            }
+            
+            log('启动DQN智能体...');
+            log('加载预训练模型...');
+            log('开始强化学习决策...');
+            
+            // 模拟智能体学习过程
+            setTimeout(() => {
+                log('DQN智能体已成功优化信号配时');
+                log('当前策略: 动态调整相位基于实时交通流');
+            }, 2000);
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updatePhase(0);
+            log('交通信号控制智能体测试平台初始化完成');
+            log('基于深度强化学习(DQN)算法');
+            log('支持SUMO仿真集成');
+        });
+    </script>
+</body>
+</html>
